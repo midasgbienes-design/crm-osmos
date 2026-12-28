@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase/cliente";
 import { useDatos } from "@/lib/usar-datos";
+import { numeroWhatsapp } from "@/lib/contacto";
 import { formatoDinero, formatoFecha } from "@/lib/formato";
 import { Aviso, Encabezado } from "@/components/ui";
 import { Cargando } from "@/components/mensajes";
@@ -11,6 +12,7 @@ import { cargarAvisos, type AvisoFila } from "@/lib/avisos";
 
 const CATEGORIAS: Record<string, string> = {
   cobro: "Cobros", iguala: "Igualas", servicio: "Servicio técnico", reposicion: "Base instalada", ventas: "Ventas",
+  solicitud: "Solicitudes de clientes", equipo: "Equipos con hallazgos", calidad: "Calidad del agua",
   inventario: "Inventario", pago: "Pagos", fiscal: "Fiscal (NCF)",
 };
 const PRIORIDAD: Record<number, [string, string]> = {
@@ -18,14 +20,6 @@ const PRIORIDAD: Record<number, [string, string]> = {
   2: ["Importante", "bg-[#FFF4D6] text-[#7A5600]"],
   3: ["Próximo", "bg-[#E0F3F5] text-[#005A66]"],
 };
-
-// Número dominicano para WhatsApp: 809/829/849 + 7 dígitos → 1 + número.
-function whatsapp(tel: string | null) {
-  const d = (tel ?? "").replace(/\D/g, "");
-  if (d.length === 10 && /^(809|829|849)/.test(d)) return `1${d}`;
-  if (d.length === 11 && d.startsWith("1")) return d;
-  return d.length >= 10 ? d : null;
-}
 
 // Mensaje sugerido para el cliente. Lo revisa y envía la persona, no el sistema.
 function mensaje(a: AvisoFila, empresa: string) {
@@ -40,6 +34,12 @@ function mensaje(a: AvisoFila, empresa: string) {
       return `${saludo} Según nuestro registro, a su equipo le corresponde el reemplazo de ${a.titulo.split(" · ")[0].replace(/^Garantía por vencer: /, "")} (${formatoFecha(a.fecha)}). ¿Le parece si coordinamos la visita?${firma}`;
     case "servicio":
       return `${saludo} Le escribimos para coordinar la visita de mantenimiento de su sistema de agua. ¿Qué día y hora le queda bien?${firma}`;
+    case "solicitud":
+      return `${saludo} Recibimos su solicitud. ¿Qué día y hora le queda bien para atenderle?${firma}`;
+    case "equipo":
+      return `${saludo} En la última revisión vimos que su equipo necesita servicio. Queremos coordinar una visita para corregirlo. ¿Qué día le queda bien?${firma}`;
+    case "calidad":
+      return `${saludo} Queremos coordinar una visita para revisar su sistema y repetir el análisis de agua. ¿Qué día le queda bien?${firma}`;
     case "ventas":
       return `${saludo} Le damos seguimiento a nuestra propuesta. ¿Tiene alguna pregunta o desea que ajustemos algo?${firma}`;
     default:
@@ -86,9 +86,9 @@ export default function Avisos() {
       <ul className="flex flex-col gap-2">
         {lista.map((a) => {
           const [prioridad, clase] = PRIORIDAD[a.prioridad] ?? PRIORIDAD[3];
-          const wa = whatsapp(a.telefono);
+          const wa = numeroWhatsapp(a.telefono);
           const texto = mensaje(a, datos?.empresa ?? "Osmos");
-          const contactable = ["cobro", "iguala", "reposicion", "servicio", "ventas"].includes(a.categoria);
+          const contactable = ["cobro", "iguala", "reposicion", "servicio", "ventas", "solicitud", "equipo", "calidad"].includes(a.categoria);
           return (
             <li key={`${a.categoria}-${a.registro_id}-${a.titulo}`} className="card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
               <span className={`w-[86px] rounded px-2 py-0.5 text-center text-xs font-bold ${clase}`}>{prioridad}</span>

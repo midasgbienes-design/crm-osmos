@@ -5,9 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase/cliente";
 import { useDatos } from "@/lib/usar-datos";
-import { buscarModulo, rutaSeccion } from "@/lib/modulos";
 import { etiqueta, formatoDinero, formatoFecha, formatoNumero } from "@/lib/formato";
-import { Aviso, Encabezado, Estado, Pestanas } from "@/components/ui";
+import { Aviso, Encabezado, Estado } from "@/components/ui";
+import { PortalBloque } from "@/components/portal-bloque";
+import { enlaceMapa, enlaceWhatsapp } from "@/lib/contacto";
 import { Cargando, MensajesUrl } from "@/components/mensajes";
 
 type F = Record<string, unknown> & { id: string };
@@ -25,7 +26,6 @@ const Vacio = ({ texto }: { texto: string }) => <p className="text-[13px] text-o
 
 export default function FichaCliente() {
   const id = useSearchParams().get("id") ?? "";
-  const m = buscarModulo("comercial")!;
   const [aviso, setAviso] = useState<string | null>(null);
 
   const { datos, error, cargando, recargar } = useDatos(async () => {
@@ -37,16 +37,19 @@ export default function FichaCliente() {
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!cliente) return null;
-    const [resumen, contactos, equipos, igualas, analisis, facturas, oportunidades, actividades, ordenes] = await Promise.all([
+    const [resumen, contactos, equipos, igualas, analisis, facturas, oportunidades, actividades, ordenes, fuentes, salud, portal] = await Promise.all([
       sb.from("v_cliente_resumen").select("*").eq("cliente_id", id).maybeSingle(),
       sb.from("contactos").select("*").eq("cliente_id", id).order("principal", { ascending: false }),
       sb.from("v_base_instalada").select("*").eq("cliente_id", id).order("proximo_reemplazo", { ascending: true, nullsFirst: false }),
       sb.from("igualas").select("id,codigo,descripcion,frecuencia_visita,cuota_mensual,fecha_fin,estado").eq("cliente_id", id).order("fecha_inicio", { ascending: false }),
-      sb.from("analisis_agua").select("id,fecha,laboratorio,fuente,analisis_parametros(parametro,unidad,valor_crudo,valor_tratado,cumple)").eq("cliente_id", id).order("fecha", { ascending: false }).limit(1),
+      sb.from("v_analisis_agua").select("*").eq("cliente_id", id).order("fecha", { ascending: false }).limit(6),
       sb.from("facturas").select("id,numero,ncf,fecha,vence,total,saldo,estado").eq("cliente_id", id).order("fecha", { ascending: false }).limit(10),
       sb.from("oportunidades").select("id,codigo,titulo,etapa,valor_estimado").eq("cliente_id", id).not("etapa", "in", "(ganada,perdida)"),
       sb.from("actividades").select("id,tipo,asunto,descripcion,fecha").eq("cliente_id", id).order("fecha", { ascending: false }).limit(15),
       sb.from("ordenes_servicio").select("id,numero,fecha,tipo,trabajo_realizado,estado").eq("cliente_id", id).order("fecha", { ascending: false }).limit(10),
+      sb.from("fuentes_agua").select("id,nombre,tipo,sector,profundidad_pies,caudal_gpm").eq("cliente_id", id),
+      sb.from("v_salud_equipos").select("*").eq("cliente_id", id).order("salud"),
+      sb.from("portal_accesos").select("*").eq("cliente_id", id).maybeSingle(),
     ]);
     return {
       cliente: cliente as Record<string, unknown>,
@@ -54,7 +57,10 @@ export default function FichaCliente() {
       contactos: (contactos.data ?? []) as F[],
       equipos: (equipos.data ?? []) as F[],
       igualas: (igualas.data ?? []) as F[],
-      analisis: ((analisis.data ?? []) as F[])[0],
+      analisis: (analisis.data ?? []) as F[],
+      fuentes: (fuentes.data ?? []) as F[],
+      salud: (salud.data ?? []) as Record<string, unknown>[],
+      portal: portal.data as { clave: string; activo: boolean; ver_facturas: boolean; ultimo_uso: string | null } | null,
       facturas: (facturas.data ?? []) as F[],
       oportunidades: (oportunidades.data ?? []) as F[],
       actividades: (actividades.data ?? []) as F[],
@@ -86,7 +92,6 @@ export default function FichaCliente() {
   const vendedor = (cliente.vendedores as { nombre: string } | null)?.nombre ?? "Sin asignar";
   const prospecto = cliente.prospecto as { codigo: string; origen: string } | null;
   const igualaActiva = datos.igualas.find((i) => i.estado === "vigente" || i.estado === "por_renovar");
-  const parametros = (datos.analisis?.analisis_parametros ?? []) as Record<string, unknown>[];
   const abiertas = datos.facturas.filter((f) => Number(f.saldo) > 0 && f.estado !== "anulada");
   const balance = Number(r.balance ?? 0);
   const limite = Number(cliente.limite_credito ?? 0);
@@ -109,10 +114,8 @@ export default function FichaCliente() {
     <>
       <Encabezado
         migas={[{ texto: "Osmos ERP", href: "/" }, { texto: "Comercial", href: "/comercial/" }, { texto: "Clientes", href: "/comercial/clientes/" }, { texto: String(cliente.nombre) }]}
-        titulo="Ficha del cliente"
-        descripcion="Vista completa del cliente: equipos, igualas, análisis de agua, facturas y actividades."
+        titulo={String(cliente.nombre)}
       />
-      <Pestanas items={m.secciones.map((x) => ({ slug: x.slug, nombre: x.nombre, href: rutaSeccion(m, x) }))} activa="clientes" />
       <MensajesUrl error={aviso} />
 
       <section className="card flex flex-col gap-4 p-5">
@@ -121,8 +124,12 @@ export default function FichaCliente() {
             <span className="text-xs font-bold tracking-wider text-osmos-tealdark">
               {String(cliente.codigo)} · {etiqueta(cliente.segmento)}{cliente.sector ? ` · ${cliente.sector}` : ""}
             </span>
-            <h2 className="text-2xl font-bold text-osmos-navy">{String(cliente.nombre)}</h2>
             <span className="text-[13px] text-osmos-muted">RNC {String(cliente.rnc_cedula ?? "—")} · {String(cliente.direccion ?? cliente.ciudad ?? "—")}</span>
+            <div className="flex flex-wrap gap-x-4 text-[13px] font-semibold text-osmos-navy2">
+              {cliente.telefono ? <a href={`tel:${String(cliente.telefono).replace(/[^\d+]/g, "")}`} className="underline">{String(cliente.telefono)}</a> : null}
+              {enlaceWhatsapp(cliente.telefono) ? <a href={enlaceWhatsapp(cliente.telefono)!} target="_blank" rel="noopener noreferrer" className="underline">WhatsApp</a> : null}
+              <a href={enlaceMapa(cliente)} target="_blank" rel="noopener noreferrer" className="underline">Cómo llegar</a>
+            </div>
             <div className="flex flex-wrap gap-1.5 pt-1">{etiquetas.map((e) => <Estado key={e.t} valor={e.v} texto={e.t} />)}</div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -162,46 +169,45 @@ export default function FichaCliente() {
         ))}
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] items-start gap-4">
+      <div className="gap-4 [column-fill:balance] md:columns-2 2xl:columns-3 [&>section]:mb-4 [&>section]:break-inside-avoid">
         <Bloque titulo="Equipos instalados">
           <div className="flex gap-3 text-[13px]">
             <Link href={`/editar/?f=comercial/equipos&cliente_id=${id}&volver=${encodeURIComponent(`/cliente/?id=${id}`)}`} className="font-bold text-osmos-navy2 underline">+ Agregar equipo</Link>
             <Link href={`/editar/?f=comercial/componentes&volver=${encodeURIComponent(`/cliente/?id=${id}`)}`} className="font-bold text-osmos-navy2 underline">+ Agregar componente</Link>
           </div>
-          {datos.equipos.length === 0 ? <Vacio texto="No hay equipos registrados para este cliente." /> : datos.equipos.map((e) => (
-            <div key={String(e.componente_id)} className="flex justify-between gap-3 border-b border-osmos-soft pb-2.5 text-[13px]">
-              <div className="flex flex-col gap-0.5">
+          {datos.salud.map((e) => (
+            <Link key={String(e.equipo_id)} href={`/equipo/?id=${e.equipo_id}`} className="flex justify-between gap-3 border-t border-osmos-soft pt-2.5 text-[13px] hover:text-osmos-navy2">
+              <span className="flex flex-col gap-0.5">
                 <span className="font-bold">{String(e.equipo)}</span>
-                <span className="text-osmos-muted">Serie {String(e.serie)} · Instalado {formatoFecha(e.fecha_instalacion)}</span>
-                <span>{String(e.componente)}: <strong>{e.proximo_reemplazo ? `reemplazo ${formatoFecha(e.proximo_reemplazo)}` : "sin fecha"}</strong></span>
-              </div>
-              <div className="self-start"><Estado valor={e.estado_reposicion} /></div>
-            </div>
+                <span className="text-osmos-muted">Serie {String(e.serie)}{e.ultima_lectura ? ` · medido ${formatoFecha(e.ultima_lectura)}` : ""}</span>
+                {((e.hallazgos ?? []) as string[]).map((h) => <span key={h} className="font-semibold text-[#A12020]">{h}</span>)}
+                {datos.equipos.filter((k) => k.serie === e.serie && k.componente).map((k) => <span key={String(k.componente_id)} className={k.estado_reposicion === "vencido" ? "font-semibold text-[#A12020]" : ""}>{String(k.componente)}: {k.proximo_reemplazo ? formatoFecha(k.proximo_reemplazo) : "sin fecha"}</span>)}
+              </span>
+              <span className="self-start"><Estado valor={e.condicion} /></span>
+            </Link>
+          ))}
+          {datos.salud.length ? null : datos.equipos.length === 0 ? <Vacio texto="No hay equipos registrados para este cliente." /> : datos.equipos.map((e) => <span key={String(e.componente_id)} className="text-[13px]">{String(e.equipo)} · {String(e.serie)}</span>)}
+        </Bloque>
+
+        <Bloque titulo="Agua">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+            <Link href={`/analisis/nuevo/?cliente=${id}`} className="font-bold text-osmos-navy2 underline">+ Nuevo análisis</Link>
+            <Link href={`/editar/?f=agua/fuentes&cliente_id=${id}&volver=${encodeURIComponent(`/cliente/?id=${id}`)}`} className="font-bold text-osmos-navy2 underline">+ Agregar pozo o fuente</Link>
+          </div>
+          {datos.fuentes.map((f) => (
+            <Link key={f.id} href={`/editar/?f=agua/fuentes&id=${f.id}&volver=${encodeURIComponent(`/cliente/?id=${id}`)}`} className="rounded-lg bg-osmos-bg px-3 py-2 text-[13px] hover:bg-osmos-hover">
+              <strong>{String(f.nombre)}</strong> <span className="text-osmos-muted">{[etiqueta(f.tipo), f.sector, f.profundidad_pies ? `${formatoNumero(f.profundidad_pies)} pies` : null, f.caudal_gpm ? `${formatoNumero(f.caudal_gpm)} gpm` : null].filter(Boolean).join(" · ")}</span>
+            </Link>
+          ))}
+          {datos.analisis.length === 0 ? <Vacio texto="No hay análisis registrados." /> : datos.analisis.map((a) => (
+            <Link key={a.id} href={`/analisis/?id=${a.id}`} className="flex items-center justify-between gap-3 border-t border-osmos-soft pt-2.5 text-[13px] hover:text-osmos-navy2">
+              <span><strong>{String(a.codigo)}</strong> · {formatoFecha(a.fecha)}<span className="block text-osmos-muted">{[a.fuente, a.laboratorio].filter(Boolean).join(" · ") || "—"}</span></span>
+              <Estado valor={a.resultado} />
+            </Link>
           ))}
         </Bloque>
 
-        <Bloque titulo="Análisis de agua">
-          {!datos.analisis ? <Vacio texto="No hay análisis registrados." /> : (
-            <>
-              <span className="text-xs text-osmos-muted">
-                Último análisis: {formatoFecha(datos.analisis.fecha)} · {String(datos.analisis.laboratorio ?? "—")} · fuente: {String(datos.analisis.fuente ?? "—")}
-              </span>
-              <table className="w-full text-[13px]">
-                <thead><tr>{["Parámetro", "Agua cruda", "Agua tratada", "Resultado"].map((h) => <th key={h} className="pb-1 text-left text-xs font-bold text-osmos-muted">{h}</th>)}</tr></thead>
-                <tbody>
-                  {parametros.map((p, i) => (
-                    <tr key={i} className="border-t border-osmos-soft">
-                      <td className="py-1.5 font-semibold">{String(p.parametro)}</td>
-                      <td>{`${p.valor_crudo ?? "—"} ${p.unidad ?? ""}`}</td>
-                      <td>{`${p.valor_tratado ?? "—"} ${p.valor_tratado ? p.unidad ?? "" : ""}`}</td>
-                      <td>{p.cumple === null || p.cumple === undefined ? <Estado valor="pendiente" texto="Pendiente" /> : <Estado valor={p.cumple ? "aprobado" : "rechazada"} texto={p.cumple ? "Cumple" : "No cumple"} />}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          )}
-        </Bloque>
+        <PortalBloque clienteId={id} nombre={String(cliente.nombre)} telefono={cliente.telefono} portal={datos.portal} alCambiar={recargar} />
 
         <Bloque titulo="Línea de tiempo">
           {linea.length === 0 ? <Vacio texto="Sin movimientos todavía." /> : linea.map((l, i) => (

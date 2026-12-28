@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase/cliente";
 import { etiqueta } from "@/lib/formato";
+import { InstalarApp } from "@/components/instalador";
 import { Aviso, Encabezado } from "@/components/ui";
 import { useSesion } from "@/components/sesion";
 
@@ -54,6 +55,7 @@ export default function MiCuenta() {
         </div>
         <button type="submit" disabled={guardando} className="btn-primary h-10">{guardando ? "Guardando…" : "Guardar contraseña"}</button>
       </form>
+      <InstalarApp />
     </>
   );
 }

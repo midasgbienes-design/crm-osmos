@@ -1,5 +1,6 @@
 # Osmos CRM · sitio estático en Hostinger
 DirectoryIndex index.html
+AddType application/manifest+json .webmanifest
 ErrorDocument 404 /404.html
 
 # Los archivos con hash de Next.js pueden guardarse en caché por un año
@@ -9,6 +10,12 @@ ErrorDocument 404 /404.html
   </FilesMatch>
   <Files "config.js">
     Header set Cache-Control "no-store"
+  </Files>
+  <Files "sw.js">
+    Header set Cache-Control "no-cache"
+  </Files>
+  <Files "manifest.webmanifest">
+    Header set Cache-Control "no-cache"
   </Files>
   <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"

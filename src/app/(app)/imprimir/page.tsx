@@ -9,6 +9,9 @@ import { useDatos } from "@/lib/usar-datos";
 import { etiqueta, formatoDinero, formatoFecha, numeroEnLetras } from "@/lib/formato";
 import { Aviso } from "@/components/ui";
 import { Cargando } from "@/components/mensajes";
+import { cargarAnalisis, firmarServicio, type Analisis, type Parametro } from "@/lib/agua";
+import { Mediciones, type Lectura } from "@/components/lecturas";
+import { InformeAgua } from "@/components/informe-agua";
 import { useSesion } from "@/components/sesion";
 import { Datos, Destinatario, Firmas, Hoja, Membrete, Notas, TD, TH, TablaLineas, Totales, type Empresa, type Linea, type Par, type Parte } from "@/components/hoja-documento";
 
@@ -53,8 +56,21 @@ async function cargarDocumento(doc: string, id: string) {
   } else if (doc === "orden") {
     d = await leer("ordenes_servicio", `*, clientes(${CLIENTE}), igualas(codigo), equipos_instalados(serie,descripcion,capacidad,ubicacion), orden_servicio_insumos(cantidad,precio_unitario,cobertura, productos(codigo,nombre,unidad))`);
     if (d?.tecnico_id) extra.tecnico = (await sb.from("v_directorio").select("nombre").eq("id", String(d.tecnico_id)).maybeSingle()).data?.nombre;
+    if (d) {
+      const fotos = ((d.fotos as string[] | null) ?? []).slice(0, 6);
+      const urls = await firmarServicio([d.firma_url as string | null, ...fotos]);
+      extra.firma = urls[String(d.firma_url)] ?? null;
+      extra.fotos = fotos.map((f) => urls[f]).filter(Boolean);
+      extra.lecturas = (await sb.from("lecturas_equipo").select("*, equipos_instalados(serie,descripcion,tipo)").eq("orden_servicio_id", id)).data ?? [];
+    }
   } else if (doc === "recibo") {
     d = await leer("recibos", `*, clientes(${CLIENTE}), cuentas_bancarias(banco,numero), recibo_aplicaciones(monto, facturas(numero,ncf,fecha,total,saldo))`);
+  } else if (doc === "analisis") {
+    const a = await cargarAnalisis(id);
+    if (a) {
+      d = { ...a.analisis, numero: a.analisis.codigo } as unknown as Fila;
+      extra = { analisis: a.analisis, parametros: a.parametros };
+    }
   } else {
     throw new Error("Tipo de documento no reconocido.");
   }
@@ -85,7 +101,7 @@ export default function Imprimir() {
   };
 
   const d = datos?.d;
-  const titulos: Record<string, string> = { cotizacion: "Cotización", factura: "Factura", conduce: "Conduce", orden: "Orden de servicio", recibo: "Recibo de ingreso" };
+  const titulos: Record<string, string> = { cotizacion: "Cotización", factura: "Factura", conduce: "Conduce", orden: "Orden de servicio", recibo: "Recibo de ingreso", analisis: "Análisis de agua" };
 
   // El título de la pestaña es el nombre que el navegador propone para el PDF.
   useEffect(() => {
@@ -191,9 +207,23 @@ export default function Imprimir() {
         <Notas titulo="Observaciones" texto={d.observaciones} />
         <h4 className="mb-1 mt-5 text-[10px] font-bold uppercase tracking-[0.12em] text-osmos-navy">Insumos y repuestos utilizados</h4>
         <TablaLineas lineas={insumos} precios={false} />
-        <Firmas firma={e?.firma_url} izquierda="Técnico de Osmos" derecha="Conforme el cliente · Nombre y fecha" />
+        <Mediciones lecturas={(datos.extra.lecturas as Lectura[]) ?? []} />
+        {(datos.extra.fotos as string[] | undefined)?.length ? (
+          <section className="mt-5 break-inside-avoid">
+            <h4 className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-osmos-navy">Fotos del servicio</h4>
+            <div className="grid grid-cols-3 gap-2">
+              {(datos.extra.fotos as string[]).map((f) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={f} src={f} alt="Foto del servicio" crossOrigin="anonymous" className="h-[150px] w-full rounded object-cover" />
+              ))}
+            </div>
+          </section>
+        ) : null}
+        <Firmas firma={e?.firma_url} izquierda="Técnico de Osmos" firmaDerecha={datos.extra.firma as string | null} derecha={d.recibido_por ? `Recibido por ${d.recibido_por}` : "Conforme el cliente · Nombre y fecha"} />
       </>
     );
+  } else if (doc === "analisis") {
+    contenido = <InformeAgua empresa={e} a={datos.extra.analisis as Analisis} parametros={datos.extra.parametros as Parametro[]} />;
   } else if (doc === "recibo") {
     const apl = (d.recibo_aplicaciones as Fila[]) ?? [];
     const banco = d.cuentas_bancarias as Fila | null;

@@ -136,7 +136,7 @@ export default function Importar() {
               <button type="button" onClick={plantilla} className="btn-secondary">Descargar plantilla (.xlsx)</button>
               <span className="text-xs text-osmos-muted">Las columnas con * son obligatorias. Puede borrar las columnas que no use.</span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-[12px]">
                 <thead><tr><th className="th">Columna</th><th className="th">Qué escribir</th></tr></thead>
                 <tbody>

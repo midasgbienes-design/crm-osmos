@@ -67,7 +67,7 @@ export function Tabla({
   editar?: (fila: Fila) => string;
 }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr className="bg-[#F7F9FC]">
@@ -286,7 +286,7 @@ export function TablaInteractiva({
           </span>
         ) : null}
       </div>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr className="bg-[#F7F9FC]">

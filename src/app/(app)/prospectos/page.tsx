@@ -117,7 +117,7 @@ export default function Prospectos() {
           {error ? (
             <div className="p-4"><Aviso tono="bad">No se pudo cargar: {error}</Aviso></div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr className="bg-[#F7F9FC]">

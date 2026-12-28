@@ -11,7 +11,7 @@ const TONO_CLASES: Record<Tono, string> = {
 
 export function Estado({ valor, texto }: { valor: unknown; texto?: string }) {
   return (
-    <span className={`inline-block whitespace-nowrap rounded px-2 py-0.5 text-xs font-bold ${TONO_CLASES[tono(valor)]}`}>
+    <span className={`inline-block h-fit shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-xs font-bold ${TONO_CLASES[tono(valor)]}`}>
       {texto ?? etiqueta(valor)}
     </span>
   );
@@ -75,7 +75,7 @@ export function Encabezado({
 
 export function Pestanas({ items, activa }: { items: { slug: string; nombre: string; href: string }[]; activa: string }) {
   return (
-    <div role="tablist" className="flex flex-wrap gap-1 border-b border-osmos-line">
+    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-osmos-line [scrollbar-width:thin]">
       {items.map((t) => {
         const on = t.slug === activa;
         return (
@@ -84,7 +84,7 @@ export function Pestanas({ items, activa }: { items: { slug: string; nombre: str
             href={t.href}
             role="tab"
             aria-selected={on}
-            className={`flex h-[42px] items-center border-b-[3px] px-3.5 text-sm ${
+            className={`flex h-[42px] shrink-0 items-center whitespace-nowrap border-b-[3px] px-3.5 text-sm ${
               on ? "border-osmos-teal font-bold text-osmos-navy" : "border-transparent font-medium text-osmos-muted hover:text-osmos-navy"
             }`}
           >

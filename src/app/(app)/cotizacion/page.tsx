@@ -83,6 +83,7 @@ export default function DetalleCotizacion() {
         descripcion={`Para ${destinatario}`}
       >
         <Link href={`/imprimir/?doc=cotizacion&id=${id}`} className="btn-secondary">PDF / Imprimir</Link>
+        {c.analisis_id ? <Link href={`/analisis/?id=${c.analisis_id}`} className="btn-secondary">Análisis de agua</Link> : null}
         {editable ? <Link href={`/cotizacion/editar/?id=${id}`} className="btn-secondary">Editar</Link> : null}
         {pendiente && gerencia ? <Boton a="aprobar" texto="Aprobar descuento / margen" primario /> : null}
         {["borrador", "por_aprobar"].includes(estado) && !pendiente ? <Boton a="enviar" texto="Marcar como enviada" primario /> : null}
@@ -120,7 +121,7 @@ export default function DetalleCotizacion() {
       </section>
 
       <section className="card flex flex-col">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr className="bg-[#F7F9FC]">

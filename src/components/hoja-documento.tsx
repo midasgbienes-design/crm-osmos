@@ -168,7 +168,7 @@ export function Notas({ titulo, texto, className = "mt-4" }: { titulo: string; t
 }
 
 // Firmas al pie. Si hay una firma o sello cargado, aparece sobre la línea de Osmos (izquierda).
-export function Firmas({ izquierda, derecha, firma }: { izquierda: string; derecha: string; firma?: string | null }) {
+export function Firmas({ izquierda, derecha, firma, firmaDerecha }: { izquierda: string; derecha: string; firma?: string | null; firmaDerecha?: string | null }) {
   return (
     <section className="mt-auto grid grid-cols-2 items-end gap-16 break-inside-avoid pb-6 pt-14 text-center text-[11px] text-osmos-muted">
       <div>
@@ -176,7 +176,11 @@ export function Firmas({ izquierda, derecha, firma }: { izquierda: string; derec
         {firma ? <img src={firma} alt="Firma" crossOrigin="anonymous" className="mx-auto -mb-2 h-[64px] w-auto max-w-[220px] object-contain" /> : null}
         <div className="border-t border-osmos-ink pt-1.5">{izquierda}</div>
       </div>
-      <div className="border-t border-osmos-ink pt-1.5">{derecha}</div>
+      <div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {firmaDerecha ? <img src={firmaDerecha} alt="Firma del cliente" crossOrigin="anonymous" className="mx-auto -mb-2 h-[64px] w-auto max-w-[220px] object-contain" /> : null}
+        <div className="border-t border-osmos-ink pt-1.5">{derecha}</div>
+      </div>
     </section>
   );
 }

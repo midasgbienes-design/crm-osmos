@@ -145,6 +145,16 @@ y porcentajes de comisión (tabla `parametros`, `esquemas_comision` y `cuentas_c
   *Site URL* `https://crm.osmos.do` y en *Redirect URLs* agregue `https://crm.osmos.do/**`.
 - Cada persona cambia su contraseña en **Mi cuenta** (clic en su nombre, arriba a la derecha).
 
+## Agua, campo y portal
+
+- **Agua y laboratorio**: cada análisis se compara con los límites (editables en *Normas y límites*), propone el
+  sistema de tratamiento con su tamaño y crea la cotización. Marque la *Etapa de tratamiento* en los productos del
+  catálogo para que salgan solos. El resultado es un prediseño: lo confirma un técnico.
+- **Mi ruta de hoy**: el técnico mide, marca la revisión, toma fotos y recoge la firma desde el teléfono, con o sin
+  señal. Para que vea solo sus visitas, vincule su usuario en Recursos Humanos → Empleados → *Usuario del sistema*.
+- **Agenda** y **Embudo de ventas**: se mueven arrastrando o desde la tarjeta.
+- **Portal del cliente**: se activa en la ficha de cada cliente. Es un enlace privado que se puede cambiar o anular.
+
 ## Operación segura
 
 **Verificación antes de publicar.** Cada cambio en `main` ejecuta la acción *Publicar sitio para Hostinger*,

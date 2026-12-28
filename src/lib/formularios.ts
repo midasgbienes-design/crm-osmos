@@ -1,6 +1,8 @@
 // Formularios de alta y edición. Cada uno se asocia a una sección "modulo/seccion"
 // de src/lib/modulos.ts y escribe en su tabla. Los permisos los decide la base de datos.
 
+import { NOMBRE_ETAPA } from "./tratamiento";
+
 export type TipoCampo = "texto" | "textarea" | "numero" | "dinero" | "porcentaje" | "fecha" | "email" | "telefono" | "seleccion" | "relacion" | "booleano";
 
 export type Relacion = {
@@ -27,6 +29,7 @@ export type Formulario = {
   tabla: string;
   singular: string; // "cliente", "vendedor"…
   femenino?: boolean; // "Nueva oportunidad", "creada"
+  soloEditar?: boolean; // sin botón de "nuevo"
   campos: Campo[];
   // A dónde volver después de guardar (por defecto, a la lista de la sección).
   despues?: (id: string) => string;
@@ -37,6 +40,9 @@ const ORIGENES: [string, string][] = [
   ["web", "Página web"], ["whatsapp", "WhatsApp"], ["vendedor_externo", "Vendedor externo"], ["referido_cliente", "Referido de cliente"],
   ["base_instalada", "Base instalada"], ["llamada", "Llamada entrante"], ["evento", "Evento / feria"], ["otro", "Otro"],
 ];
+
+const TIPOS_EQUIPO: [string, string][] = [["osmosis", "Ósmosis inversa"], ["suavizador", "Suavizador"], ["filtro", "Filtro (multimedia, carbón, hierro)"], ["uv", "Lámpara UV"], ["clorador", "Clorador / dosificador"], ["bomba", "Bomba"], ["otro", "Otro"]];
+const ETAPAS: [string, string][] = Object.entries(NOMBRE_ETAPA);
 
 const VENDEDOR: Relacion = { tabla: "vendedores", select: "id,codigo,nombre", etiqueta: "{nombre} ({codigo})", orden: "nombre", filtro: ["activo", true] };
 const CLIENTE: Relacion = { tabla: "clientes", select: "id,codigo,nombre", etiqueta: "{nombre} ({codigo})", orden: "nombre" };
@@ -63,6 +69,8 @@ export const FORMULARIOS: Record<string, Formulario> = {
       { campo: "limite_credito", etiqueta: "Límite de crédito", tipo: "dinero", defecto: 0 },
       { campo: "condicion_pago_dias", etiqueta: "Días de crédito", tipo: "numero", defecto: 30 },
       { campo: "estado", etiqueta: "Estado", tipo: "seleccion", opciones: [["activo", "Activo"], ["inactivo", "Inactivo"], ["bloqueado", "Bloqueado"]], defecto: "activo" },
+      { campo: "latitud", etiqueta: "Latitud", tipo: "numero", ayuda: "Se llena sola en la primera visita desde el teléfono" },
+      { campo: "longitud", etiqueta: "Longitud", tipo: "numero" },
       { campo: "notas", etiqueta: "Notas", tipo: "textarea", ancho: "completo" },
     ],
   },
@@ -106,6 +114,7 @@ export const FORMULARIOS: Record<string, Formulario> = {
       { campo: "cliente_id", etiqueta: "Cliente", tipo: "relacion", relacion: CLIENTE, requerido: true },
       { campo: "serie", etiqueta: "Serie", tipo: "texto", requerido: true, ayuda: "Ej. OI-2026-001" },
       { campo: "descripcion", etiqueta: "Equipo", tipo: "texto", requerido: true, ayuda: "Ej. Ósmosis inversa 2,000 GPD" },
+      { campo: "tipo", etiqueta: "Tipo", tipo: "seleccion", opciones: TIPOS_EQUIPO, ayuda: "Define qué mediciones pide el sistema al técnico. Vacío: se detecta por el nombre" },
       { campo: "producto_id", etiqueta: "Producto del catálogo", tipo: "relacion", relacion: PRODUCTO },
       { campo: "capacidad", etiqueta: "Capacidad", tipo: "texto" },
       { campo: "ubicacion", etiqueta: "Ubicación", tipo: "texto", ayuda: "Ej. cuarto de bombas, cocina" },
@@ -125,6 +134,58 @@ export const FORMULARIOS: Record<string, Formulario> = {
       { campo: "cantidad", etiqueta: "Cantidad", tipo: "numero", defecto: 1 },
       { campo: "frecuencia_meses", etiqueta: "Reemplazo cada (meses)", tipo: "numero", requerido: true },
       { campo: "ultimo_reemplazo", etiqueta: "Último reemplazo", tipo: "fecha", ayuda: "La próxima fecha se calcula sola" },
+    ],
+  },
+
+  "agua/fuentes": {
+    tabla: "fuentes_agua",
+    singular: "fuente de agua", femenino: true,
+    campos: [
+      { campo: "nombre", etiqueta: "Nombre", tipo: "texto", requerido: true, ayuda: "Ej. Pozo principal" },
+      { campo: "tipo", etiqueta: "Tipo", tipo: "seleccion", requerido: true, defecto: "pozo", opciones: [["pozo", "Pozo"], ["red", "Acueducto"], ["cisterna", "Cisterna"], ["camion", "Camión cisterna"], ["rio", "Río o manantial"], ["residual", "Aguas residuales"], ["otro", "Otro"]] },
+      { campo: "cliente_id", etiqueta: "Cliente", tipo: "relacion", relacion: CLIENTE },
+      { campo: "prospecto_id", etiqueta: "o Prospecto", tipo: "relacion", relacion: { tabla: "prospectos", select: "id,codigo,nombre,empresa", etiqueta: "{codigo} · {empresa|nombre}", orden: "fecha" }, ayuda: "Use cliente o prospecto" },
+      { campo: "sector", etiqueta: "Sector", tipo: "texto", ayuda: "Alimenta el mapa de agua por zona" },
+      { campo: "ciudad", etiqueta: "Ciudad", tipo: "texto", defecto: "Santiago" },
+      { campo: "profundidad_pies", etiqueta: "Profundidad (pies)", tipo: "numero" },
+      { campo: "diametro_pulg", etiqueta: "Diámetro del encamisado (pulg.)", tipo: "numero" },
+      { campo: "nivel_estatico_pies", etiqueta: "Nivel estático (pies)", tipo: "numero", ayuda: "Con la bomba apagada" },
+      { campo: "nivel_dinamico_pies", etiqueta: "Nivel dinámico (pies)", tipo: "numero", ayuda: "Con la bomba trabajando" },
+      { campo: "caudal_gpm", etiqueta: "Caudal (gpm)", tipo: "numero" },
+      { campo: "bomba", etiqueta: "Bomba", tipo: "texto", ayuda: "Ej. sumergible 5 HP" },
+      { campo: "anio_perforacion", etiqueta: "Año de perforación", tipo: "numero" },
+      { campo: "perforador", etiqueta: "Perforado por", tipo: "texto" },
+      { campo: "notas", etiqueta: "Notas", tipo: "textarea", ancho: "completo" },
+      { campo: "activa", etiqueta: "En uso", tipo: "booleano", defecto: true },
+    ],
+  },
+
+  "agua/normas": {
+    tabla: "parametros_agua",
+    singular: "límite de agua",
+    soloEditar: true,
+    campos: [
+      { campo: "nombre", etiqueta: "Parámetro", tipo: "texto", requerido: true },
+      { campo: "unidad", etiqueta: "Unidad", tipo: "texto", ayuda: "Cambiar la unidad no convierte los valores ya registrados" },
+      { campo: "minimo", etiqueta: "Mínimo", tipo: "numero" },
+      { campo: "maximo", etiqueta: "Máximo", tipo: "numero" },
+      { campo: "norma", etiqueta: "Referencia", tipo: "texto", ancho: "completo" },
+      { campo: "efecto", etiqueta: "Qué significa para el cliente", tipo: "textarea", ancho: "completo" },
+      { campo: "basico", etiqueta: "Mostrar siempre en el formulario", tipo: "booleano" },
+    ],
+  },
+
+  "igualas/solicitudes": {
+    tabla: "solicitudes_servicio",
+    singular: "solicitud", femenino: true,
+    campos: [
+      { campo: "cliente_id", etiqueta: "Cliente", tipo: "relacion", relacion: CLIENTE, requerido: true },
+      { campo: "tipo", etiqueta: "Tipo", tipo: "seleccion", requerido: true, defecto: "averia", opciones: [["averia", "Avería"], ["mantenimiento", "Mantenimiento"], ["analisis", "Análisis de agua"], ["cotizacion", "Cotización"], ["consulta", "Consulta"]] },
+      { campo: "mensaje", etiqueta: "Qué necesita", tipo: "textarea", ancho: "completo", requerido: true },
+      { campo: "contacto", etiqueta: "Persona de contacto", tipo: "texto" },
+      { campo: "telefono", etiqueta: "Teléfono", tipo: "telefono" },
+      { campo: "estado", etiqueta: "Estado", tipo: "seleccion", requerido: true, defecto: "nueva", opciones: [["nueva", "Nueva"], ["en_proceso", "En proceso"], ["atendida", "Atendida"], ["descartada", "Descartada"]] },
+      { campo: "respuesta", etiqueta: "Respuesta (la ve el cliente en su portal)", tipo: "textarea", ancho: "completo" },
     ],
   },
 
@@ -176,6 +237,7 @@ export const FORMULARIOS: Record<string, Formulario> = {
       { campo: "costo_promedio", etiqueta: "Costo", tipo: "dinero", defecto: 0, ayuda: "Se actualiza solo con cada compra recibida" },
       { campo: "aplica_itbis", etiqueta: "Lleva ITBIS", tipo: "booleano", defecto: true },
       { campo: "existencia_minima", etiqueta: "Existencia mínima", tipo: "numero", defecto: 0 },
+      { campo: "etapa_tratamiento", etiqueta: "Etapa de tratamiento", tipo: "seleccion", opciones: ETAPAS, ayuda: "Al cotizar desde un análisis de agua, este producto se propone para esa etapa" },
       { campo: "vida_util_meses", etiqueta: "Vida útil (meses)", tipo: "numero", ayuda: "Para repuestos que se reemplazan periódicamente" },
       { campo: "activo", etiqueta: "Activo", tipo: "booleano", defecto: true },
     ],

@@ -35,6 +35,7 @@ export type Modulo = {
   grupo: "Operaciones" | "Finanzas" | "Personas";
   descripcion: string;
   icono: string;
+  roles: string[]; // quién lo ve en el menú, además de administración y gerencia
   secciones: Seccion[];
 };
 
@@ -44,6 +45,7 @@ export const MODULOS: Modulo[] = [
     nombre: "Comercial",
     grupo: "Operaciones",
     icono: "comercial",
+    roles: ["ventas", "tecnico", "cobros", "contabilidad", "consulta", "vendedor_externo"],
     descripcion: "Prospectos, oportunidades, clientes, base instalada, cotizaciones y pedidos",
     secciones: [
       { slug: "prospectos", nombre: "Prospectos", ruta: "/prospectos/" },
@@ -113,7 +115,7 @@ export const MODULOS: Modulo[] = [
         orden: { campo: "serie", asc: true },
         descripcion: "Registre cada sistema instalado; sus componentes alimentan las alertas de reposición.",
         columnas: [
-          { campo: "serie", etiqueta: "Serie", tipo: "codigo" },
+          { campo: "serie", etiqueta: "Serie", tipo: "enlace", enlace: "/equipo/?id={id}" },
           { campo: "clientes.nombre", etiqueta: "Cliente", tipo: "enlace", enlace: "/cliente/?id={cliente_id}" },
           { campo: "descripcion", etiqueta: "Equipo" },
           { campo: "capacidad", etiqueta: "Capacidad" },
@@ -170,10 +172,99 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
+    slug: "agua",
+    nombre: "Agua y laboratorio",
+    grupo: "Operaciones",
+    icono: "agua",
+    roles: ["ventas", "tecnico", "consulta"],
+    descripcion: "Análisis de agua, pozos, normas y desempeño de los equipos instalados",
+    secciones: [
+      {
+        slug: "analisis", nombre: "Análisis de agua", tabla: "v_analisis_agua", select: "*",
+        nuevo: { etiqueta: "Nuevo análisis", href: "/analisis/nuevo/" },
+        orden: { campo: "fecha", asc: false },
+        descripcion: "Cada análisis se compara con la norma y propone el sistema de tratamiento.",
+        columnas: [
+          { campo: "codigo", etiqueta: "Análisis", tipo: "enlace", enlace: "/analisis/?id={id}" },
+          { campo: "fecha", etiqueta: "Fecha", tipo: "fecha" },
+          { campo: "cliente", etiqueta: "Cliente o prospecto" },
+          { campo: "fuente", etiqueta: "Fuente" },
+          { campo: "ciudad", etiqueta: "Ciudad" },
+          { campo: "tipo", etiqueta: "Tipo", tipo: "etiqueta" },
+          { campo: "fuera_crudo", etiqueta: "Fuera de norma (cruda)", tipo: "numero" },
+          { campo: "fuera_tratado", etiqueta: "Fuera de norma (tratada)", tipo: "numero" },
+          { campo: "resultado", etiqueta: "Resultado", tipo: "estado" },
+        ],
+      },
+      {
+        slug: "salud", nombre: "Salud de los equipos", tabla: "v_salud_equipos", select: "*",
+        orden: { campo: "salud", asc: true },
+        descripcion: "Se calcula con las últimas mediciones del técnico y los reemplazos vencidos.",
+        columnas: [
+          { campo: "serie", etiqueta: "Serie", tipo: "enlace", enlace: "/equipo/?id={equipo_id}" },
+          { campo: "equipo", etiqueta: "Equipo" },
+          { campo: "cliente", etiqueta: "Cliente", tipo: "enlace", enlace: "/cliente/?id={cliente_id}" },
+          { campo: "ultima_lectura", etiqueta: "Última medición", tipo: "fecha" },
+          { campo: "rechazo_pct", etiqueta: "Rechazo de sales", tipo: "pct" },
+          { campo: "caida_presion", etiqueta: "Caída de presión (psi)", tipo: "numero" },
+          { campo: "vencidos", etiqueta: "Reemplazos vencidos", tipo: "numero" },
+          { campo: "salud", etiqueta: "Salud (0–100)", tipo: "numero" },
+          { campo: "condicion", etiqueta: "Condición", tipo: "estado" },
+        ],
+      },
+      {
+        slug: "fuentes", nombre: "Pozos y fuentes", tabla: "fuentes_agua",
+        select: "id,nombre,tipo,sector,ciudad,profundidad_pies,nivel_estatico_pies,caudal_gpm,bomba,activa,cliente_id,clientes(nombre)",
+        orden: { campo: "nombre", asc: true },
+        descripcion: "Ficha técnica de cada pozo, cisterna o acometida.",
+        columnas: [
+          { campo: "nombre", etiqueta: "Fuente" },
+          { campo: "clientes.nombre", etiqueta: "Cliente", tipo: "enlace", enlace: "/cliente/?id={cliente_id}" },
+          { campo: "tipo", etiqueta: "Tipo", tipo: "etiqueta" },
+          { campo: "sector", etiqueta: "Sector" },
+          { campo: "ciudad", etiqueta: "Ciudad" },
+          { campo: "profundidad_pies", etiqueta: "Profundidad (pies)", tipo: "numero" },
+          { campo: "nivel_estatico_pies", etiqueta: "Nivel estático (pies)", tipo: "numero" },
+          { campo: "caudal_gpm", etiqueta: "Caudal (gpm)", tipo: "numero" },
+          { campo: "bomba", etiqueta: "Bomba" },
+        ],
+      },
+      {
+        slug: "zonas", nombre: "Agua por zona", tabla: "v_agua_por_zona", select: "*",
+        orden: { campo: "analisis", asc: false },
+        descripcion: "Promedio del agua cruda por ciudad y sector. Le dice qué va a encontrar antes de visitar un prospecto.",
+        columnas: [
+          { campo: "ciudad", etiqueta: "Ciudad" },
+          { campo: "sector", etiqueta: "Sector" },
+          { campo: "analisis", etiqueta: "Análisis", tipo: "numero" },
+          { campo: "dureza", etiqueta: "Dureza (mg/L)", tipo: "numero" },
+          { campo: "tds", etiqueta: "Sólidos disueltos (mg/L)", tipo: "numero" },
+          { campo: "hierro", etiqueta: "Hierro (mg/L)", tipo: "numero" },
+          { campo: "nitratos", etiqueta: "Nitratos (mg/L)", tipo: "numero" },
+          { campo: "con_bacterias_pct", etiqueta: "Con bacterias", tipo: "pct" },
+        ],
+      },
+      {
+        slug: "normas", nombre: "Normas y límites", tabla: "parametros_agua", select: "*",
+        orden: { campo: "orden", asc: true },
+        descripcion: "Límites usados para evaluar cada análisis. Confírmelos con su laboratorio; gerencia los puede ajustar.",
+        columnas: [
+          { campo: "nombre", etiqueta: "Parámetro" },
+          { campo: "unidad", etiqueta: "Unidad" },
+          { campo: "minimo", etiqueta: "Mínimo", tipo: "numero" },
+          { campo: "maximo", etiqueta: "Máximo", tipo: "numero" },
+          { campo: "norma", etiqueta: "Referencia" },
+          { campo: "efecto", etiqueta: "Qué significa" },
+        ],
+      },
+    ],
+  },
+  {
     slug: "igualas",
     nombre: "Igualas",
     grupo: "Operaciones",
     icono: "igualas",
+    roles: ["ventas", "tecnico", "cobros", "contabilidad", "almacen", "consulta"],
     descripcion: "Contratos de mantenimiento, facturación recurrente, visitas y órdenes de servicio",
     secciones: [
       {
@@ -235,6 +326,21 @@ export const MODULOS: Modulo[] = [
         ],
       },
       {
+        slug: "solicitudes", nombre: "Solicitudes de clientes", tabla: "solicitudes_servicio",
+        select: "id,codigo,tipo,mensaje,contacto,telefono,estado,creado_en,cliente_id,clientes(nombre)",
+        orden: { campo: "creado_en", asc: false },
+        descripcion: "Averías y pedidos que los clientes envían desde su portal.",
+        columnas: [
+          { campo: "codigo", etiqueta: "Solicitud", tipo: "codigo" },
+          { campo: "creado_en", etiqueta: "Fecha", tipo: "fecha" },
+          { campo: "clientes.nombre", etiqueta: "Cliente", tipo: "enlace", enlace: "/cliente/?id={cliente_id}" },
+          { campo: "tipo", etiqueta: "Tipo", tipo: "etiqueta" },
+          { campo: "mensaje", etiqueta: "Mensaje" },
+          { campo: "telefono", etiqueta: "Teléfono" },
+          { campo: "estado", etiqueta: "Estado", tipo: "estado" },
+        ],
+      },
+      {
         slug: "rentabilidad", nombre: "Rentabilidad por iguala", tabla: "v_rentabilidad_igualas", select: "*",
         orden: { campo: "margen_antes_mano_obra", asc: true },
         descripcion: "Cuota del mes frente al costo de los insumos incluidos.",
@@ -253,6 +359,7 @@ export const MODULOS: Modulo[] = [
     nombre: "Vendedores y comisiones",
     grupo: "Operaciones",
     icono: "comisiones",
+    roles: ["ventas", "contabilidad", "vendedor_externo"],
     descripcion: "Vendedores internos y externos, esquemas, cálculo y liquidación de comisiones",
     secciones: [
       {
@@ -320,6 +427,7 @@ export const MODULOS: Modulo[] = [
     nombre: "Compras e inventario",
     grupo: "Operaciones",
     icono: "compras",
+    roles: ["compras", "almacen", "contabilidad", "tecnico", "ventas"],
     descripcion: "Solicitudes, órdenes de compra, recepción de mercancía e inventario de insumos",
     secciones: [
       {
@@ -410,6 +518,7 @@ export const MODULOS: Modulo[] = [
     nombre: "Suplidores",
     grupo: "Operaciones",
     icono: "suplidores",
+    roles: ["compras", "contabilidad", "pagos"],
     descripcion: "Suplidores, listas de precios y evaluación de desempeño",
     secciones: [
       {
@@ -458,6 +567,7 @@ export const MODULOS: Modulo[] = [
     nombre: "Cobros",
     grupo: "Finanzas",
     icono: "cobros",
+    roles: ["cobros", "contabilidad", "ventas", "consulta"],
     descripcion: "Facturas, antigüedad de saldos, recibos, notas de crédito y gestión de cobranza",
     secciones: [
       {
@@ -552,6 +662,7 @@ export const MODULOS: Modulo[] = [
     nombre: "Pagos",
     grupo: "Finanzas",
     icono: "pagos",
+    roles: ["pagos", "contabilidad"],
     descripcion: "Cuentas por pagar a suplidores y vendedores externos, pagos y anticipos",
     secciones: [
       {
@@ -606,6 +717,7 @@ export const MODULOS: Modulo[] = [
     nombre: "Contabilidad",
     grupo: "Finanzas",
     icono: "contabilidad",
+    roles: ["contabilidad"],
     descripcion: "Asientos, catálogo de cuentas, conciliación bancaria, impuestos y cierre",
     secciones: [
       {
@@ -687,6 +799,7 @@ export const MODULOS: Modulo[] = [
     nombre: "Recursos Humanos",
     grupo: "Personas",
     icono: "rrhh",
+    roles: ["rrhh", "contabilidad"],
     descripcion: "Colaboradores, nómina, asistencia, vacaciones y reclutamiento",
     secciones: [
       {
@@ -774,7 +887,15 @@ export const PANTALLAS_DE_MODULO: Record<string, string> = {
   "/cotizacion": "comercial",
   "/iguala": "igualas",
   "/orden": "igualas",
+  "/analisis": "agua",
+  "/equipo": "agua",
 };
+
+// Módulos que ve cada rol en el menú. Es solo presentación: los permisos reales están en la base de datos.
+export function modulosDe(rol?: string | null) {
+  if (!rol || rol === "admin" || rol === "gerencia") return MODULOS;
+  return MODULOS.filter((m) => m.roles.includes(rol));
+}
 
 export function moduloDeRuta(path: string) {
   const base = "/" + (path.split("/")[1] ?? "");

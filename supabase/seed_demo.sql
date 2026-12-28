@@ -15,7 +15,7 @@ declare
   c1 uuid; c2 uuid; c3 uuid; c4 uuid; c5 uuid;
   eq1 uuid; eq2 uuid; eq3 uuid; eq4 uuid;
   s1 uuid; s2 uuid; s3 uuid;
-  f1 uuid; r1 uuid;
+  f1 uuid; r1 uuid; f_c2 uuid; f_c4 uuid;
 begin
   -- Empleados
   insert into empleados (codigo, nombre, cargo, departamento_id, fecha_ingreso, salario_mensual)
@@ -166,9 +166,45 @@ begin
   insert into recibos (numero, cliente_id, forma_pago, referencia, monto)
   values (siguiente_codigo('recibo'), c1, 'transferencia', 'TRF-0001', 144000) returning id into r1;
   insert into recibo_aplicaciones (recibo_id, factura_id, monto) values (r1, f1, 144000);
+
+  -- Pozos y análisis de agua (los datos son inventados)
+  update clientes set telefono = '809-555-0101', direccion = 'Av. Estrella Sadhalá', latitud = 19.4620, longitud = -70.6890 where id = c1;
+  update clientes set telefono = '809-555-0102', direccion = 'Cerros de Gurabo',      latitud = 19.4850, longitud = -70.6720 where id = c2;
+  update clientes set telefono = '809-555-0103', direccion = 'Carretera Jarabacoa',   latitud = 19.1180, longitud = -70.6380 where id = c3;
+  update clientes set telefono = '809-555-0104', direccion = 'La Barranquita',        latitud = 19.4390, longitud = -70.7010 where id = c4;
+  insert into fuentes_agua (cliente_id, nombre, tipo, sector, ciudad, profundidad_pies, diametro_pulg, nivel_estatico_pies, nivel_dinamico_pies, caudal_gpm, bomba, anio_perforacion)
+  values (c2, 'Pozo principal', 'pozo', 'Cerros de Gurabo', 'Santiago', 220, 6, 68, 104, 45, 'Sumergible 5 HP', 2025) returning id into f_c2;
+  insert into fuentes_agua (cliente_id, nombre, tipo, sector, ciudad, profundidad_pies, diametro_pulg, caudal_gpm)
+  values (c4, 'Pozo del condominio', 'pozo', 'La Barranquita', 'Santiago', 180, 6, 30) returning id into f_c4;
+  insert into analisis_agua (cliente_id, fuente_id, fecha, laboratorio, fuente, tipo) values (c2, f_c2, current_date - 24, 'Laboratorio AguaLab', 'Pozo', 'laboratorio') returning id into s1;
+  insert into analisis_parametros (analisis_id, clave, parametro, valor_crudo) values
+    (s1,'ph','ph','7.4'),(s1,'tds','tds','742'),(s1,'turbidez','t','6.8'),(s1,'dureza','d','418'),(s1,'cloruros','c','96'),(s1,'sulfatos','s','118'),
+    (s1,'hierro','h','0.74'),(s1,'manganeso','m','0.12'),(s1,'nitratos','n','31'),(s1,'coliformes','c','38'),(s1,'ecoli','e','4');
+  insert into analisis_agua (cliente_id, fuente_id, fecha, laboratorio, fuente, tipo) values (c4, f_c4, current_date - 60, 'Laboratorio AguaLab', 'Pozo', 'laboratorio') returning id into s1;
+  insert into analisis_parametros (analisis_id, clave, parametro, valor_crudo, valor_tratado) values
+    (s1,'ph','ph','7.2','6.8'),(s1,'tds','tds','690','41'),(s1,'turbidez','t','2.1','0.3'),(s1,'dureza','d','365','8'),(s1,'cloruros','c','88','6'),
+    (s1,'hierro','h','0.41','< 0.05'),(s1,'nitratos','n','44','4.1'),(s1,'coliformes','c','12','2'),(s1,'ecoli','e','Ausencia','Ausencia');
+
+  -- Mediciones de campo: la ósmosis de la clínica va perdiendo rechazo
+  insert into lecturas_equipo (equipo_id, fecha, tds_entrada, tds_salida, presion_entrada, presion_salida, presion_membrana, caudal_producto, caudal_rechazo, ph)
+  select eq1, current_date - (240 - n * 30), 615 + (n % 3) * 9, (array[14,16,19,24,33,45,58,71])[n + 1], 52, 52 - (array[4,6,9,13,5,8,12,17])[n + 1], 148 + n, 1.45 - n * 0.03, 0.95 + n * 0.02, 6.9
+    from generate_series(0, 7) n;
+  insert into lecturas_equipo (equipo_id, fecha, dureza_salida, presion_entrada, presion_salida)
+  select eq3, current_date - (150 - n * 30), (array[4,3,5,6,5])[n + 1], 48, 44 from generate_series(0, 4) n;
+
+  update productos set etapa_tratamiento = 'suavizador' where codigo = 'SIS-SUA25';
+  update productos set etapa_tratamiento = 'osmosis' where codigo = 'SIS-RO2K';
+  insert into solicitudes_servicio (cliente_id, tipo, mensaje, contacto, telefono) values (c4, 'averia', 'Desde ayer el agua sale con olor y la planta no enciende.', '[Administrador]', '809-555-0104');
+  insert into actividades (tipo, asunto, cliente_id, vence) values ('tarea', 'Llevar propuesta de segunda línea', c1, now() + interval '1 day');
 end $$;
 
 -- Facturación de igualas y visitas del mes en curso
 select public.generar_facturacion_igualas(current_date);
 select public.programar_visitas(current_date);
 select public.tareas_diarias();
+
+-- Visitas de demostración para hoy y mañana, asignadas al primer técnico
+insert into public.visitas (iguala_id, cliente_id, fecha_programada, servicio, tecnico_id)
+select i.id, i.cliente_id, current_date + (row_number() over (order by i.codigo))::int / 3, 'Mantenimiento preventivo ' || i.frecuencia_visita,
+       (select id from public.empleados where nombre = '[Técnico 1]')
+  from public.igualas i where not exists (select 1 from public.visitas v where v.iguala_id = i.id and v.fecha_programada between current_date and current_date + 1);

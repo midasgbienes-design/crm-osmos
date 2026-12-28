@@ -60,7 +60,7 @@ export function VistaSeccion({ modulo, seccion }: { modulo: string; seccion: str
           <Link href={s.nuevo.href} className="btn-primary">
             {s.nuevo.etiqueta}
           </Link>
-        ) : formulario ? (
+        ) : formulario && !formulario.soloEditar ? (
           <Link href={`/editar/?f=${modulo}/${seccion}`} className="btn-primary">
             {nuevoTexto(formulario)}
           </Link>

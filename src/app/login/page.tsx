@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { configuracion, supabase } from "@/lib/supabase/cliente";
+import { Olas, Rombo } from "@/components/marca/rombo";
 import { FaltaConfiguracion } from "@/components/sesion";
 
 // Traduce el error de Supabase a una explicación útil.
@@ -67,26 +68,29 @@ export default function Login() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-osmos-navy px-4">
-      <div className="w-full max-w-sm rounded-xl bg-white p-8 shadow-xl">
-        <div className="mb-6 flex flex-col items-start gap-3">
-          <div className="rounded-md bg-osmos-navy px-4 py-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/osmos-wordmark-blanco.png" alt="Osmos" className="h-auto w-28" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-osmos-navy">Sistema de gestión empresarial</h1>
-            <p className="text-sm text-osmos-muted">Ingrese con su usuario de Osmos.</p>
-          </div>
+    <main className="grid min-h-screen bg-white lg:grid-cols-[1.1fr_1fr]">
+      <section className="relative flex min-h-[210px] flex-col justify-between overflow-hidden bg-osmos-navy px-7 py-7 text-white lg:px-14 lg:py-12">
+        <Rombo size={620} color="#fff" className="pointer-events-none absolute -right-40 -top-24 opacity-[0.06]" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/osmos-wordmark-blanco.png" alt="Osmos" className="relative h-auto w-36 lg:w-48" />
+        <div className="relative max-w-md pb-10 lg:pb-40">
+          <p className="font-display text-[19px] leading-[1.45] lg:text-[30px]">Del pozo a la llave, todo en un solo lugar.</p>
+          <p className="mt-3 hidden text-base text-[#C9D3E8] lg:block">Análisis de agua, propuestas, igualas de mantenimiento, visitas técnicas, cobros y contabilidad.</p>
         </div>
+        <Olas className="absolute inset-x-0 bottom-0 h-14 w-full lg:h-28" />
+      </section>
+      <section className="flex items-start justify-center px-6 py-10 lg:items-center">
+      <div className="w-full max-w-sm">
+        <h1 className="text-2xl font-bold text-osmos-navy">Entrar</h1>
+        <p className="mb-6 mt-1 text-sm text-osmos-muted">Use su usuario de Osmos.</p>
         <form onSubmit={entrar} className="flex flex-col gap-4">
           <div>
             <label htmlFor="email" className="label">Correo electrónico</label>
-            <input id="email" name="email" type="email" required autoComplete="email" className="input" />
+            <input id="email" name="email" type="email" required autoComplete="email" className="input h-11" />
           </div>
           <div>
             <label htmlFor="password" className="label">Contraseña</label>
-            <input id="password" name="password" type="password" required autoComplete="current-password" className="input" />
+            <input id="password" name="password" type="password" required autoComplete="current-password" className="input h-11" />
           </div>
           {error ? <p className="rounded-md bg-[#FDE7E7] px-3 py-2 text-sm text-[#A12020]">{error}</p> : null}
           {info ? <p className="rounded-md bg-[#E3F4E8] px-3 py-2 text-sm text-[#1D6B3A]">{info}</p> : null}
@@ -97,6 +101,7 @@ export default function Login() {
         </form>
         <p className="mt-6 text-xs text-osmos-muted">¿No tiene usuario? Solicítelo al administrador del sistema.</p>
       </div>
+      </section>
     </main>
   );
 }

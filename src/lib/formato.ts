@@ -113,6 +113,28 @@ const ETIQUETAS: Record<string, string> = {
   cuota_x12: "Cuota × 12",
   ventas_mes: "Ventas del mes",
   fuera_de_servicio: "Fuera de servicio",
+  no_cumple: "No cumple",
+  requiere_tratamiento: "Requiere tratamiento",
+  dentro_de_limites: "Dentro de límites",
+  sin_datos: "Sin mediciones",
+  atencion: "Atención",
+  critica: "Crítica",
+  averia: "Avería",
+  analisis: "Análisis",
+  osmosis: "Ósmosis inversa",
+  uv: "Lámpara UV",
+  red: "Acueducto",
+  camion: "Camión cisterna",
+  rio: "Río o manantial",
+  consumo: "Consumo humano",
+  domestico: "Uso doméstico",
+  proceso: "Proceso industrial",
+  almacen: "Almacén",
+  tecnico: "Técnico",
+  rrhh: "Recursos humanos",
+  instalacion: "Instalación",
+  garantia: "Garantía",
+  reunion: "Reunión",
 };
 
 export function etiqueta(v: unknown): string {
@@ -140,6 +162,8 @@ const TONOS: Record<string, Tono> = {
   bloqueado: "bad", fuera_de_servicio: "bad",
   borrador: "off", cancelada: "off", cancelado: "off", anulada: "off", anulado: "off", inactivo: "off", descartado: "off",
   cerrado: "off", false: "off",
+  cumple: "ok", buena: "ok", dentro_de_limites: "ok", atendida: "ok",
+  no_cumple: "bad", critica: "bad", requiere_tratamiento: "warn", atencion: "warn", nueva: "bad", sin_datos: "off", descartada: "off",
 };
 
 export function tono(v: unknown): Tono {

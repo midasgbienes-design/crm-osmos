@@ -14,3 +14,11 @@
 - Colores y tipografía de Osmos: `tailwind.config.ts` (navy #00246A, turquesa #0093A5, amarillo #D3D200;
   Michroma para títulos, Barlow para texto).
 - Antes de subir: `npm run build` debe pasar.
+- Agua: límites en `parametros_agua` (editables); la evaluación vive en SQL (`evaluar_agua`) y se repite en
+  `src/lib/agua.ts` solo para mostrarla mientras se escribe: si cambia una, cambie la otra. El prediseño del
+  sistema está en `src/lib/tratamiento.ts` y siempre se rotula como prediseño a confirmar por un técnico.
+- Campo sin señal: `src/lib/campo.ts` guarda ruta, borradores y cola en IndexedDB; `completar_visita` usa
+  `clave_local` para no duplicar. `public/sw.js` va primero a la red y nunca guarda datos de Supabase.
+- Portal del cliente: `/portal/#clave`, sin sesión. Un visitante solo puede llamar `portal_cliente` y
+  `portal_solicitar`; toda función nueva debe revocarse de `anon` de forma explícita.
+- Fotos, firmas e informes de laboratorio van al bucket PRIVADO `servicio` (enlaces firmados de 1 hora).

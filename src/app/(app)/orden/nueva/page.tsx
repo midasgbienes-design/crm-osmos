@@ -154,7 +154,7 @@ export default function NuevaOrden() {
 
           <section className="card flex flex-col">
             <h2 className="border-b border-osmos-line px-4 py-3 text-sm font-bold text-osmos-navy">Insumos y repuestos usados</h2>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full border-collapse text-[13px]">
                 <thead><tr className="bg-[#F7F9FC]"><th scope="col" className="th">Artículo</th><th scope="col" className="th">Cantidad</th><th scope="col" className="th">Cobertura</th></tr></thead>
                 <tbody>

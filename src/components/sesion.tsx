@@ -3,10 +3,20 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
+import { Rombo } from "@/components/marca/rombo";
 import { configuracion, supabase } from "@/lib/supabase/cliente";
 
 type Perfil = { nombre: string; rol: string };
 type Sesion = { usuario: User; perfil: Perfil | null };
+
+const GUARDADA = "osmos-ultima-sesion";
+function leerSesionGuardada(): Sesion | null {
+  try {
+    return JSON.parse(localStorage.getItem(GUARDADA) ?? "null") as Sesion | null;
+  } catch {
+    return null;
+  }
+}
 
 const Contexto = createContext<Sesion | null>(null);
 
@@ -34,18 +44,28 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
     const sb = supabase();
     let activo = true;
     const cargar = async () => {
-      const { data } = await sb.auth.getUser();
+      const { data, error } = await sb.auth.getUser();
       if (!activo) return;
       if (!data.user) {
+        // Sin señal: se abre con la última sesión de este equipo. Los datos siguen protegidos en Supabase.
+        if (!navigator.onLine || error?.name === "AuthRetryableFetchError") {
+          const guardada = leerSesionGuardada();
+          if (guardada) return setSesion(guardada);
+        }
         router.replace("/login/");
         return;
       }
       const { data: perfil } = await sb.from("perfiles").select("nombre, rol").eq("id", data.user.id).maybeSingle();
-      if (activo) setSesion({ usuario: data.user, perfil });
+      if (!activo) return;
+      const nueva = { usuario: data.user, perfil };
+      setSesion(nueva);
+      try { localStorage.setItem(GUARDADA, JSON.stringify({ usuario: { id: data.user.id, email: data.user.email }, perfil })); } catch { /* sin espacio */ }
     };
     cargar();
     const { data: sub } = sb.auth.onAuthStateChange((evento) => {
-      if (evento === "SIGNED_OUT") router.replace("/login/");
+      if (evento !== "SIGNED_OUT" || !navigator.onLine) return;
+      try { localStorage.removeItem(GUARDADA); } catch { /* nada */ }
+      router.replace("/login/");
     });
     return () => {
       activo = false;
@@ -56,7 +76,8 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
   if (sinConfig) return <FaltaConfiguracion />;
   if (!sesion) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-osmos-bg text-sm text-osmos-muted">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-osmos-navy text-sm text-[#C9D3E8]">
+        <Rombo size={56} color="#fff" className="animate-pulse" />
         Cargando…
       </div>
     );

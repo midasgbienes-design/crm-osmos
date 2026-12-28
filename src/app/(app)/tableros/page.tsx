@@ -107,7 +107,7 @@ export default function Tableros() {
               accion={<button type="button" onClick={() => setVerTabla((v) => !v)} className="text-xs font-bold text-osmos-navy2 underline print:hidden">{verTabla ? "Ver gráfico" : "Ver tabla"}</button>}
             >
               {verTabla ? (
-                <div className="overflow-x-auto"><table className="w-full text-[13px]">
+                <div className="relative overflow-x-auto"><table className="w-full text-[13px]">
                   <thead><tr><th className="th">Mes</th><th className="th text-right">Facturado</th><th className="th text-right">Cobrado</th></tr></thead>
                   <tbody>
                     {t.meses.map((m) => (
@@ -136,7 +136,7 @@ export default function Tableros() {
                   { nombre: "Salidas", color: SERIE.naranja, valores: flujo.map((f) => n(f.salidas)) },
                 ]}
               />
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-[12px]">
                   <thead>
                     <tr><th className="th px-2">Semana del</th><th className="th px-2 text-right">Entradas</th><th className="th px-2 text-right">Salidas</th><th className="th px-2 text-right">Neto</th><th className="th px-2 text-right">Acumulado</th></tr>
@@ -188,7 +188,7 @@ export default function Tableros() {
                 ))}
               </ul>
               <h3 className="mt-2 text-xs font-bold text-osmos-muted">Clientes con mayor saldo</h3>
-              <div className="overflow-x-auto"><table className="w-full text-[12px]">
+              <div className="relative overflow-x-auto"><table className="w-full text-[12px]">
                 <thead><tr><th className="th">Cliente</th><th className="th text-right">Saldo</th><th className="th text-right">Vencido</th></tr></thead>
                 <tbody>
                   {t.deudores.length === 0 ? <tr><td colSpan={3} className="td text-osmos-muted">No hay saldos pendientes.</td></tr> : null}
@@ -205,7 +205,7 @@ export default function Tableros() {
           </div>
 
           <Panel titulo="Rentabilidad por iguala" detalle="Cuota mensual contra el costo de insumos incluidos (promedio mensual de los últimos 90 días). No incluye la mano de obra. Las menos rentables aparecen primero.">
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-[13px]">
                 <thead>
                   <tr>

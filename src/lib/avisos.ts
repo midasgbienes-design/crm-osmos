@@ -8,8 +8,9 @@ export type AvisoFila = {
 };
 
 export async function cargarAvisos() {
-  const { data, error } = await supabase().rpc("avisos");
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as AvisoFila[]).sort((a, b) => a.prioridad - b.prioridad || String(a.fecha).localeCompare(String(b.fecha)));
+  const [general, agua] = await Promise.all([supabase().rpc("avisos"), supabase().rpc("avisos_agua")]);
+  if (general.error) throw new Error(general.error.message);
+  // Si aún no se ejecutó la actualización de agua, se muestran solo los avisos generales.
+  return ([...(general.data ?? []), ...(agua.data ?? [])] as AvisoFila[]).sort((a, b) => a.prioridad - b.prioridad || String(a.fecha).localeCompare(String(b.fecha)));
 }
 

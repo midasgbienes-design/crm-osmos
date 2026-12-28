@@ -146,7 +146,7 @@ export default function Usuarios() {
 
       <section className="card flex flex-col">
         {cargando && !datos ? <div className="p-4"><Cargando /></div> : null}
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
               <tr className="bg-[#F7F9FC]">
